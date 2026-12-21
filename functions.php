@@ -124,3 +124,151 @@ function timesoftheatre_scripts() {
 	}
 }
 add_action( 'wp_enqueue_scripts', 'timesoftheatre_scripts' );
+
+/** Masonry assets **/
+
+/**
+ * Whether a parsed block is a Gallery block with the "masonry-lightbox" class.
+ *
+ * @param array $block Parsed block.
+ * @return bool
+ */
+function timesoftheatre_masonry_is_gallery( $block ) {
+	if ( empty( $block['blockName'] ) || 'core/gallery' !== $block['blockName'] || empty( $block['attrs']['className'] ) ) {
+		return false;
+	}
+
+	$classes = preg_split( '/\s+/', trim( $block['attrs']['className'] ) );
+
+	return in_array( 'masonry-lightbox', $classes, true );
+}
+
+/**
+ * Registers the masonry gallery assets: GLightbox, and the theme's own CSS/JS.
+ * In the editor only the layout is needed, so the CSS does not depend on
+ * GLightbox there.
+ */
+function timesoftheatre_masonry_register_assets() {
+	$assets  = get_template_directory_uri() . '/assets';
+	$css     = '/assets/masonry-lightbox/masonry-lightbox.css';
+	$js      = '/assets/masonry-lightbox/masonry-lightbox.js';
+	$in_head = ! is_admin();
+
+	wp_register_style( 'timesoftheatre-glightbox', $assets . '/vendor/glightbox/glightbox.min.css', array(), '3.3.1' );
+	wp_register_script( 'timesoftheatre-glightbox', $assets . '/vendor/glightbox/glightbox.min.js', array(), '3.3.1', array( 'in_footer' => true, 'strategy' => 'defer' ) );
+
+	wp_register_style(
+		'timesoftheatre-masonry-lightbox',
+		get_template_directory_uri() . $css,
+		$in_head ? array( 'timesoftheatre-glightbox' ) : array(),
+		timesoftheatre_asset_version( $css )
+	);
+	wp_register_script(
+		'timesoftheatre-masonry-lightbox',
+		get_template_directory_uri() . $js,
+		$in_head ? array( 'timesoftheatre-glightbox' ) : array(),
+		timesoftheatre_asset_version( $js ),
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
+}
+
+/**
+ * Front end: grid, lightbox and GLightbox.
+ */
+function timesoftheatre_masonry_enqueue_front() {
+	if ( ! wp_style_is( 'timesoftheatre-masonry-lightbox', 'registered' ) ) {
+		timesoftheatre_masonry_register_assets();
+	}
+
+	wp_enqueue_style( 'timesoftheatre-masonry-lightbox' );
+	wp_enqueue_script( 'timesoftheatre-masonry-lightbox' );
+}
+
+/**
+ * Loads the assets in <head> when the page or post being viewed uses the
+ * class, so the grid is styled from the first paint. Galleries elsewhere
+ * (widgets, archives) still get them from timesoftheatre_masonry_render_gallery().
+ */
+function timesoftheatre_masonry_front_assets() {
+	timesoftheatre_masonry_register_assets();
+
+	$post = is_singular() ? get_post() : null;
+
+	if ( $post && has_block( 'core/gallery', $post ) && false !== strpos( $post->post_content, 'masonry-lightbox' ) ) {
+		timesoftheatre_masonry_enqueue_front();
+	}
+}
+add_action( 'wp_enqueue_scripts', 'timesoftheatre_masonry_front_assets' );
+
+/**
+ * Block editor: the layout only, loaded inside the editor canvas, so the
+ * masonry grid shows as soon as the class is added and on every later visit.
+ */
+function timesoftheatre_masonry_editor_assets() {
+	if ( ! is_admin() ) {
+		return;
+	}
+
+	timesoftheatre_masonry_register_assets();
+	wp_enqueue_style( 'timesoftheatre-masonry-lightbox' );
+	wp_enqueue_script( 'timesoftheatre-masonry-lightbox' );
+}
+add_action( 'enqueue_block_assets', 'timesoftheatre_masonry_editor_assets' );
+
+/**
+ * Turns off WordPress's own "Expand on click" lightbox for the images of a
+ * masonry gallery, so only this gallery's lightbox opens.
+ *
+ * @param array $parsed_block Parsed block.
+ * @return array
+ */
+function timesoftheatre_masonry_disable_core_lightbox( $parsed_block ) {
+	if ( timesoftheatre_masonry_is_gallery( $parsed_block ) && ! empty( $parsed_block['innerBlocks'] ) ) {
+		foreach ( $parsed_block['innerBlocks'] as $i => $inner ) {
+			if ( isset( $inner['blockName'] ) && 'core/image' === $inner['blockName'] ) {
+				$parsed_block['innerBlocks'][ $i ]['attrs']['lightbox'] = array( 'enabled' => false );
+			}
+		}
+	}
+
+	return $parsed_block;
+}
+add_filter( 'render_block_data', 'timesoftheatre_masonry_disable_core_lightbox' );
+
+/**
+ * For a masonry gallery: makes sure the assets load, and gives each image a
+ * data-ml-full attribute with its full-size file for the lightbox.
+ *
+ * @param string $block_content Rendered gallery.
+ * @param array  $block         Parsed block.
+ * @return string
+ */
+function timesoftheatre_masonry_render_gallery( $block_content, $block ) {
+	if ( is_admin() || ! timesoftheatre_masonry_is_gallery( $block ) ) {
+		return $block_content;
+	}
+
+	timesoftheatre_masonry_enqueue_front();
+
+	$tags = new WP_HTML_Tag_Processor( $block_content );
+
+	while ( $tags->next_tag( 'img' ) ) {
+		$id = (int) $tags->get_attribute( 'data-id' );
+
+		if ( ! $id && preg_match( '/\bwp-image-(\d+)\b/', (string) $tags->get_attribute( 'class' ), $match ) ) {
+			$id = (int) $match[1];
+		}
+
+		$full = $id ? wp_get_attachment_image_url( $id, 'full' ) : false;
+
+		if ( $full ) {
+			$tags->set_attribute( 'data-ml-full', $full );
+		}
+	}
+
+	return $tags->get_updated_html();
+}
+add_filter( 'render_block_core/gallery', 'timesoftheatre_masonry_render_gallery', 10, 2 );

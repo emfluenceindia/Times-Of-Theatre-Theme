@@ -1,0 +1,190 @@
+/**
+ * Masonry lightbox gallery.
+ *
+ * Applies only to a Gallery block that carries the class "masonry-lightbox"
+ * (Block sidebar > Advanced > Additional CSS class(es)). Galleries without
+ * the class keep WordPress's default layout.
+ *
+ * Layout: a CSS grid. Until masonry-lightbox.js has measured the images it is
+ * a plain uncropped grid; once the gallery has data-masonry-ready, rows become
+ * 1px tall and the script makes each image span as many rows as it is high,
+ * which packs the images into columns without gaps.
+ *
+ * Loaded on the front end (with GLightbox) and inside the block editor.
+ */
+
+/* --------------------------------------------------------------------------
+   Grid
+   -------------------------------------------------------------------------- */
+figure.wp-block-gallery.has-nested-images.masonry-lightbox {
+	/* Narrowest a column may get: the grid fits as many columns as it can. */
+	--ml-col-min: 240px;
+
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(var(--ml-col-min), 100%), 1fr));
+	align-items: start;
+}
+
+@media (max-width: 600px) {
+	figure.wp-block-gallery.has-nested-images.masonry-lightbox {
+		--ml-col-min: 140px;
+	}
+}
+
+figure.wp-block-gallery.has-nested-images.masonry-lightbox[data-masonry-ready] {
+	grid-auto-rows: 1px;
+	row-gap: 0;
+}
+
+/* Each image: its natural shape, whatever "Crop images to fit" says. */
+figure.wp-block-gallery.has-nested-images.masonry-lightbox figure.wp-block-image:not(#individual-image) {
+	display: block;
+	width: auto;
+	max-width: none;
+	margin: 0;
+	align-self: start;
+}
+
+figure.wp-block-gallery.has-nested-images.masonry-lightbox[data-masonry-ready] > * {
+	grid-row-end: span var(--ml-span, 1);
+}
+
+figure.wp-block-gallery.has-nested-images.masonry-lightbox figure.wp-block-image:not(#individual-image) > a,
+figure.wp-block-gallery.has-nested-images.masonry-lightbox figure.wp-block-image:not(#individual-image) > div {
+	display: block;
+	height: auto;
+}
+
+figure.wp-block-gallery.has-nested-images.masonry-lightbox figure.wp-block-image:not(#individual-image) img {
+	display: block;
+	width: 100%;
+	height: auto;
+	flex: none;
+	object-fit: initial;
+}
+
+/* The gallery's own caption, and the editor's "add block" button, run full width. */
+figure.wp-block-gallery.has-nested-images.masonry-lightbox > figcaption,
+figure.wp-block-gallery.has-nested-images.masonry-lightbox > .block-list-appender {
+	grid-column: 1 / -1;
+}
+
+/* --------------------------------------------------------------------------
+   Front end only: the script adds data-masonry-lightbox once it can open
+   the lightbox, so none of this shows in the editor.
+   -------------------------------------------------------------------------- */
+
+/* Image captions are shown in the lightbox, not on the grid. */
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image figcaption {
+	display: none;
+}
+
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image {
+	position: relative;
+	overflow: hidden;
+	cursor: zoom-in;
+}
+
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image img {
+	transition: transform 0.4s ease;
+}
+
+/* Hover / keyboard focus: darken, zoom slightly, show a magnifier. */
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6'/%3E%3C/svg%3E")
+		center / 40px no-repeat,
+		rgba(0, 0, 0, 0.4);
+	opacity: 0;
+	transition: opacity 0.3s ease;
+	pointer-events: none;
+}
+
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:hover::after,
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:focus-within::after,
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:focus-visible::after {
+	opacity: 1;
+}
+
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:hover img,
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:focus-within img,
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:focus-visible img {
+	transform: scale(1.05);
+}
+
+figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:focus-visible {
+	outline: 3px solid var(--tot-gold, #d4af37);
+	outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image img,
+	figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image::after {
+		transition: none;
+	}
+
+	figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:hover img,
+	figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:focus-within img,
+	figure.wp-block-gallery.masonry-lightbox[data-masonry-lightbox] figure.wp-block-image:focus-visible img {
+		transform: none;
+	}
+}
+
+/* --------------------------------------------------------------------------
+   Lightbox (GLightbox, "clean" skin). The script adds .ml-lightbox to the
+   lightbox when one of these galleries opens it.
+   -------------------------------------------------------------------------- */
+.glightbox-container.ml-lightbox .goverlay {
+	background: rgba(10, 10, 10, 0.95);
+}
+
+.glightbox-container.ml-lightbox .gslide-media {
+	box-shadow: none;
+}
+
+/* Alt text (and caption, if any) under the image: light text, no white box. */
+.glightbox-container.ml-lightbox .gslide-description {
+	background: transparent;
+}
+
+.glightbox-container.ml-lightbox .gdesc-inner {
+	padding: 12px 20px 0;
+	text-align: center;
+}
+
+.glightbox-container.ml-lightbox .gslide-desc {
+	color: #f2f2f2;
+	font-family: var(--tot-font, sans-serif);
+	font-size: 0.95rem;
+	line-height: 1.5;
+}
+
+.glightbox-container.ml-lightbox .gslide-desc p {
+	margin: 0;
+}
+
+.glightbox-container.ml-lightbox .gslide-desc .ml-caption {
+	margin-top: 4px;
+	color: #b8b8b8;
+	font-size: 0.85rem;
+}
+
+/* "3 / 12" */
+.glightbox-container.ml-lightbox .ml-counter {
+	position: absolute;
+	top: 18px;
+	left: 20px;
+	z-index: 99999;
+	color: #f2f2f2;
+	font-family: var(--tot-font, sans-serif);
+	font-size: 0.9rem;
+	letter-spacing: 0.05em;
+	pointer-events: none;
+}
+
+.glightbox-container.ml-lightbox .ml-counter:empty {
+	display: none;
+}
