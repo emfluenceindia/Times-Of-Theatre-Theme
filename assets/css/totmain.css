@@ -1536,6 +1536,103 @@ a.featured-card:hover .card-link {
 }
 
 /* ==========================================================================
+   YouTube playlists: [tot_youtube_playlists], see inc/youtube.php
+   ========================================================================== */
+.yt-playlist + .yt-playlist {
+	margin-top: 2rem;
+}
+
+.yt-playlist__title {
+	margin: 0 0 0.75rem;
+	color: var(--tot-text);
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+/* 1 thumbnail per row on phones, 2 on small tablets, 4 from 768px up. */
+.yt-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+@media (min-width: 576px) {
+	.yt-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 768px) {
+	.yt-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.yt-grid a {
+	display: block;
+	color: var(--tot-text);
+	text-decoration: none;
+}
+
+.yt-grid__thumb {
+	display: block;
+	overflow: hidden;
+	background: var(--tot-darkest);
+}
+
+/* Title under the thumbnail, cut to two lines. */
+.yt-grid__title {
+	display: -webkit-box;
+	margin-top: 0.4rem;
+	overflow: hidden;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.yt-grid a:hover .yt-grid__title,
+.yt-grid a:focus-visible .yt-grid__title {
+	color: var(--tot-heading);
+}
+
+/* YouTube's "high" thumbnail is 4:3 with black bars; crop it to 16:9. */
+.yt-grid img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.yt-grid a:hover img,
+.yt-grid a:focus-visible img {
+	transform: scale(1.04);
+	opacity: 0.85;
+}
+
+/* In-place "Show more" (button, not link): arrow points down. */
+.tot-cta .yt-more-toggle {
+	font-family: inherit;
+	cursor: pointer;
+}
+
+.tot-cta .yt-more-toggle::after {
+	content: "\f107"; /* fa-angle-down */
+	font-size: 0.8rem;
+}
+
+.yt-grid a:focus-visible {
+	outline: 2px solid var(--tot-gold);
+	outline-offset: 2px;
+}
+
+/* ==========================================================================
    Forms (Fluent Forms): fields with an icon block, see inc/fluentform.php
    ========================================================================== */
 .fluentform .ff-el-input--label label {

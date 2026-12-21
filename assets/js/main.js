@@ -5,6 +5,7 @@
  *    never navigate; they only open their sub-menu).
  * 2. Inner pages: section menu with scroll highlighting and the mobile drawer.
  * 3. Hero carousel.
+ * 4. YouTube groups: "Show more" buttons that reveal hidden videos in place.
  */
 ( function () {
 	'use strict';
@@ -292,4 +293,25 @@
 			}, 5000 );
 		}
 	}
+
+	/* ----------------------------------------------------------------------
+	 * 4. YouTube groups: reveal the rest of the videos, then drop the button
+	 * -------------------------------------------------------------------- */
+	document.querySelectorAll( '.yt-more-toggle' ).forEach( function ( button ) {
+		button.addEventListener( 'click', function () {
+			var grid = document.getElementById( button.getAttribute( 'aria-controls' ) );
+			var hidden = grid ? grid.querySelectorAll( 'li[hidden]' ) : [];
+
+			hidden.forEach( function ( item ) {
+				item.hidden = false;
+			} );
+
+			// Keep keyboard focus in the list rather than on the removed button.
+			if ( hidden.length ) {
+				hidden[ 0 ].querySelector( 'a' ).focus();
+			}
+
+			button.closest( '.tot-cta' ).remove();
+		} );
+	} );
 }() );

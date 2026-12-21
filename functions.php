@@ -11,6 +11,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'TIMESOFTHEATRE_VERSION', '1.0.0' );
 
+define( 'YOUTUBE_CHANNEL_ID', 'UCI2qLHD-x_c_98F-pKHwsKA' );
+define( 'TOTCAST_PLAYLIST_ID', 'PLAPADsFEPg98' );
+define( 'MONK_PLAYLIST_ID', 'PLxVGnYPngHqHz5cogGzwosdk9VYBKxm1L' );
+define( 'AUDIO_PLAYLIST_ID', 'PLQmVNTZRuEDk' );
+define( 'ADDA_PLAYLIST_ID', 'PLxVGnYPngHqHpf8gRKGUQPR1DOvxCLMOA' );
+define( 'YOUTUBE_DATA_API', 'AIzaSyA9HsS-UGQvrbN5fiqvlikk28m2tY5f0lw' ); // Project: YouTube API Handeler
+
 if ( ! function_exists( 'timesoftheatre_setup' ) ) :
 	/**
 	 * Sets up theme defaults and registers support for WordPress features.
@@ -61,6 +68,7 @@ require get_template_directory() . '/inc/template-functions.php';
 require get_template_directory() . '/inc/home-images.php';
 require get_template_directory() . '/inc/breadcrumb.php';
 require get_template_directory() . '/inc/fluentform.php';
+require get_template_directory() . '/inc/youtube.php';
 
 /**
  * Sets the content width in pixels.

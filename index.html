@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>Times of Theatre — Coming Soon</title>
+	<meta name="description" content="Times of Theatre is preparing for its opening night: a school of drama, performance space, audio studio, workshops and archive. Coming soon.">
+	<meta name="theme-color" content="#ffffff">
+	<style>
+		:root {
+			--tot-gold: #d4af37;
+			--tot-gold-dark: #8a6d0b;
+			--tot-heading: #8c4228;
+			--tot-yellow: #f5be24;
+			--tot-text: #333;
+			--tot-text-soft: #666;
+			--tot-border: #e0e0e0;
+			--tot-white: #fff;
+			--tot-font: "Inter", -apple-system, blinkmacsystemfont, "Segoe UI", roboto, sans-serif;
+		}
+
+		*,
+		*::before,
+		*::after {
+			box-sizing: border-box;
+		}
+
+		html,
+		body {
+			height: 100%;
+			margin: 0;
+		}
+
+		body {
+			min-height: 100vh;
+			min-height: 100dvh;
+			display: flex;
+			flex-direction: column;
+			background: var(--tot-white);
+			color: var(--tot-text);
+			font-family: var(--tot-font);
+			line-height: 1.6;
+			-webkit-font-smoothing: antialiased;
+			overflow-x: hidden;
+		}
+
+		/* Soft spotlight that follows the pointer (set from JS). */
+		.spotlight {
+			position: fixed;
+			inset: 0;
+			pointer-events: none;
+			background: radial-gradient(
+				circle 22rem at var(--x, 50%) var(--y, 35%),
+				rgba(245, 190, 36, 0.12),
+				rgba(245, 190, 36, 0) 70%
+			);
+			z-index: 0;
+		}
+
+		/* Soft stage spot lights: two corner beams, a centre glow, a floor pool and a warm vignette. */
+		.stage-lights {
+			position: fixed;
+			inset: 0;
+			overflow: hidden;
+			pointer-events: none;
+			z-index: 0;
+			opacity: 0;
+			transition: opacity 2.4s ease 1s;
+		}
+
+		.is-open .stage-lights {
+			opacity: 1;
+		}
+
+		.stage-lights::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			background: radial-gradient(
+				ellipse 120% 90% at 50% 40%,
+				rgba(140, 66, 40, 0) 55%,
+				rgba(140, 66, 40, 0.08) 100%
+			);
+		}
+
+		/* Two fixed spotlights, one from each top corner, aimed at the centred content.
+		   Each beam is a conic-gradient cone with naturally feathered edges. */
+		.beam {
+			--beam-rgb: 240, 180, 40;
+			--beam-a: 0.2;
+			--aim: 52deg;
+			position: absolute;
+			top: -6vh;
+			width: 80vmax;
+			height: 150vmax;
+			margin-left: -40vmax;
+			transform-origin: 50% 0;
+		}
+
+		.beam::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			background: conic-gradient(
+				from 163deg at 50% 0%,
+				rgba(var(--beam-rgb), 0) 0deg,
+				rgba(var(--beam-rgb), var(--beam-a)) 13deg,
+				rgba(var(--beam-rgb), var(--beam-a)) 21deg,
+				rgba(var(--beam-rgb), 0) 34deg
+			);
+			-webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.6) 30%, rgba(0, 0, 0, 0) 60%);
+			mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.6) 30%, rgba(0, 0, 0, 0) 60%);
+		}
+
+		/* Aim each beam from its corner at the page centre (fallback angle first). */
+		.beam--left {
+			left: 6%;
+			transform: rotate(calc(-1 * var(--aim)));
+			transform: rotate(calc(-1 * atan2(44vw, 56vh)));
+		}
+
+		.beam--right {
+			left: 94%;
+			transform: rotate(var(--aim));
+			transform: rotate(atan2(44vw, 56vh));
+		}
+
+		/* Soft glow where the two beams meet, behind the content. */
+		.stage-glow {
+			position: absolute;
+			left: 50%;
+			top: 50%;
+			width: 70vmax;
+			height: 50vmax;
+			margin: -25vmax 0 0 -35vmax;
+			background: radial-gradient(
+				ellipse at 50% 50%,
+				rgba(255, 205, 110, 0.16),
+				rgba(255, 205, 110, 0) 60%
+			);
+		}
+
+		.stage-pool {
+			position: absolute;
+			left: 50%;
+			bottom: -8vh;
+			width: 90vmax;
+			height: 34vh;
+			margin-left: -45vmax;
+			background: radial-gradient(
+				ellipse at 50% 50%,
+				rgba(245, 190, 36, 0.14),
+				rgba(245, 190, 36, 0) 65%
+			);
+		}
+
+		/* Stage curtains that part on load. */
+		.curtain {
+			position: fixed;
+			top: 0;
+			bottom: 0;
+			width: 50%;
+			background: linear-gradient(90deg, #7a3520, var(--tot-heading) 50%, #7a3520);
+			background-size: 2.5rem 100%;
+			z-index: 10;
+			transition: transform 1.4s cubic-bezier(0.77, 0, 0.18, 1);
+		}
+
+		.curtain--left {
+			left: 0;
+		}
+
+		.curtain--right {
+			right: 0;
+		}
+
+		.is-open .curtain--left {
+			transform: translateX(-100%);
+		}
+
+		.is-open .curtain--right {
+			transform: translateX(100%);
+		}
+
+		canvas.dust {
+			position: fixed;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			pointer-events: none;
+			z-index: 1;
+		}
+
+		main {
+			position: relative;
+			z-index: 2;
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 1.5rem;
+			padding: 3rem 1rem 2rem;
+			text-align: center;
+		}
+
+		.reveal {
+			opacity: 0;
+			transform: translateY(16px);
+			transition: opacity 0.9s ease, transform 0.9s ease;
+			transition-delay: var(--d, 0s);
+		}
+
+		.is-open .reveal {
+			opacity: 1;
+			transform: none;
+		}
+
+		.logo {
+			display: block;
+			width: min(70vw, 260px);
+			height: auto;
+		}
+
+		.eyebrow {
+			margin: 0;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.75rem;
+			font-size: 0.75rem;
+			font-weight: 600;
+			letter-spacing: 0.3em;
+			text-transform: uppercase;
+			color: var(--tot-gold-dark);
+		}
+
+		.eyebrow::before,
+		.eyebrow::after {
+			content: "";
+			width: 2rem;
+			height: 1px;
+			background: var(--tot-gold);
+		}
+
+		h1 {
+			margin: 0;
+			max-width: 18ch;
+			font-size: clamp(2rem, 8vw, 3.75rem);
+			font-weight: 800;
+			line-height: 1.1;
+			letter-spacing: -0.02em;
+			color: var(--tot-heading);
+		}
+
+		.lede {
+			margin: 0;
+			max-width: 34rem;
+			font-size: clamp(1rem, 3.8vw, 1.15rem);
+			color: var(--tot-text-soft);
+		}
+
+		/* Rotating "what's coming" line. */
+		.rotator {
+			margin: 0;
+			font-size: clamp(1rem, 4vw, 1.25rem);
+			font-weight: 600;
+			color: var(--tot-text);
+		}
+
+		.rotator__word {
+			display: inline-block;
+			min-width: 1ch;
+			color: var(--tot-gold-dark);
+			border-bottom: 2px solid var(--tot-yellow);
+			transition: opacity 0.35s ease, transform 0.35s ease;
+		}
+
+		.rotator__word.is-out {
+			opacity: 0;
+			transform: translateY(-0.4em);
+		}
+
+		.pillars {
+			list-style: none;
+			margin: 0.5rem 0 0;
+			padding: 0;
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.5rem;
+			max-width: 36rem;
+		}
+
+		.pillars li {
+			padding: 0.4rem 0.9rem;
+			font-size: 0.85rem;
+			border: 1px solid var(--tot-border);
+			border-radius: 999px;
+			color: var(--tot-text-soft);
+			transition: border-color 0.2s ease, color 0.2s ease;
+		}
+
+		.pillars li:hover {
+			border-color: var(--tot-gold);
+			color: var(--tot-gold-dark);
+		}
+
+		footer {
+			position: relative;
+			z-index: 2;
+			padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+			text-align: center;
+			font-size: 0.8rem;
+			color: var(--tot-text-soft);
+		}
+
+		@media (min-width: 768px) {
+			main {
+				gap: 1.75rem;
+				padding: 4rem 2rem 2rem;
+			}
+
+			.logo {
+				width: 300px;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.curtain {
+				display: none;
+			}
+
+			.reveal,
+			.rotator__word,
+			.stage-lights {
+				transition: none;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="curtain curtain--left" aria-hidden="true"></div>
+	<div class="curtain curtain--right" aria-hidden="true"></div>
+	<div class="stage-lights" aria-hidden="true">
+		<div class="beam beam--left"></div>
+		<div class="beam beam--right"></div>
+		<div class="stage-glow"></div>
+		<div class="stage-pool"></div>
+	</div>
+	<div class="spotlight" aria-hidden="true"></div>
+	<canvas class="dust" aria-hidden="true"></canvas>
+
+	<main>
+		<img
+			class="logo reveal"
+			style="--d: 0.6s"
+			src="https://tot.codewithwordpress.com/wp-content/themes/timesoftheatre/assets/images/timesoftheatre-logo.png"
+			alt="Times of Theatre"
+			width="387"
+			height="200"
+		>
+
+		<p class="eyebrow reveal" style="--d: 0.8s">Coming Soon</p>
+
+		<h1 class="reveal" style="--d: 0.95s">The stage is being set.</h1>
+
+		<p class="lede reveal" style="--d: 1.1s">
+			We're rehearsing behind the curtain to bring you a new home for theatre &mdash;
+			a place to learn, perform, listen and remember. Opening night is almost here.
+		</p>
+
+		<p class="rotator reveal" style="--d: 1.25s" aria-live="polite">
+			Soon: <span class="rotator__word">a school of drama</span>
+		</p>
+
+		<ul class="pillars reveal" style="--d: 1.4s" aria-label="What's coming">
+			<li>School of Drama</li>
+			<li>Performance Space</li>
+			<li>Audio Studio</li>
+			<li>Workshops</li>
+			<li>Archive</li>
+		</ul>
+	</main>
+
+	<footer class="reveal" style="--d: 1.6s">
+		&copy; <span id="year">2026</span> Times of Theatre. All rights reserved.
+	</footer>
+
+	<script>
+		(function () {
+			var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+			document.getElementById('year').textContent = new Date().getFullYear();
+
+			// Open the curtains once the page is ready.
+			window.addEventListener('load', function () {
+				setTimeout(function () { document.body.classList.add('is-open'); }, reduceMotion ? 0 : 250);
+			});
+
+			// Spotlight follows pointer / touch.
+			var spotlight = document.querySelector('.spotlight');
+			function moveSpot(x, y) {
+				spotlight.style.setProperty('--x', x + 'px');
+				spotlight.style.setProperty('--y', y + 'px');
+			}
+			if (!reduceMotion) {
+				window.addEventListener('pointermove', function (e) { moveSpot(e.clientX, e.clientY); }, { passive: true });
+			}
+
+			// Rotating list of what's coming.
+			var words = ['a school of drama', 'a performance space', 'an audio studio', 'hands-on workshops', 'a living archive'];
+			var wordEl = document.querySelector('.rotator__word');
+			var i = 0;
+			setInterval(function () {
+				wordEl.classList.add('is-out');
+				setTimeout(function () {
+					i = (i + 1) % words.length;
+					wordEl.textContent = words[i];
+					wordEl.classList.remove('is-out');
+				}, reduceMotion ? 0 : 350);
+			}, 2800);
+
+			// Gentle drifting gold dust.
+			if (reduceMotion) return;
+			var canvas = document.querySelector('canvas.dust');
+			var ctx = canvas.getContext('2d');
+			var dpr = Math.min(window.devicePixelRatio || 1, 2);
+			var particles = [];
+			var w, h;
+
+			function resize() {
+				w = window.innerWidth;
+				h = window.innerHeight;
+				canvas.width = w * dpr;
+				canvas.height = h * dpr;
+				ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				var count = Math.round(Math.min(60, (w * h) / 18000));
+				particles = [];
+				for (var n = 0; n < count; n++) particles.push(spawn(true));
+			}
+
+			function spawn(anywhere) {
+				return {
+					x: Math.random() * w,
+					y: anywhere ? Math.random() * h : h + 10,
+					r: Math.random() * 1.8 + 0.6,
+					vy: Math.random() * 0.35 + 0.1,
+					vx: (Math.random() - 0.5) * 0.2,
+					a: Math.random() * 0.5 + 0.25,
+					t: Math.random() * Math.PI * 2
+				};
+			}
+
+			function tick() {
+				ctx.clearRect(0, 0, w, h);
+				for (var n = 0; n < particles.length; n++) {
+					var p = particles[n];
+					p.t += 0.02;
+					p.y -= p.vy;
+					p.x += p.vx + Math.sin(p.t) * 0.15;
+					if (p.y < -10) particles[n] = p = spawn(false);
+					ctx.beginPath();
+					ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+					ctx.fillStyle = 'rgba(212, 175, 55,' + (p.a * (0.6 + 0.4 * Math.sin(p.t))) + ')';
+					ctx.fill();
+				}
+				requestAnimationFrame(tick);
+			}
+
+			window.addEventListener('resize', resize);
+			resize();
+			requestAnimationFrame(tick);
+		})();
+	</script>
+</body>
+</html>
