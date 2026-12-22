@@ -1,0 +1,100 @@
+/**
+ * Customizer: Hero Slides control (assets/js/customizer-hero-slides.js).
+ */
+.tot-hs-notice {
+	margin: 8px 0;
+	padding: 8px 10px;
+	border-left: 4px solid #72aee6;
+	background: #fff;
+}
+
+.tot-hs-list {
+	margin: 8px 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.tot-hs-item {
+	margin: 0 0 12px;
+	padding: 10px;
+	border: 1px solid #dcdcde;
+	background: #fff;
+}
+
+.tot-hs-item.ui-sortable-helper {
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.tot-hs-item.ui-sortable-placeholder {
+	visibility: visible !important;
+	border: 1px dashed #8c8f94;
+	background: transparent;
+}
+
+.tot-hs-head {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 8px;
+}
+
+.tot-hs-handle {
+	color: #8c8f94;
+	cursor: move;
+}
+
+.tot-hs-title {
+	flex: 1;
+	margin-left: 4px;
+}
+
+.tot-hs-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	color: #2271b1;
+	text-decoration: none;
+}
+
+.tot-hs-icon:disabled {
+	color: #c3c4c7;
+	cursor: default;
+}
+
+.tot-hs-remove {
+	color: #b32d2e;
+}
+
+.tot-hs-media {
+	margin-bottom: 8px;
+}
+
+.tot-hs-thumb {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 2 / 1;
+	margin-bottom: 6px;
+	object-fit: cover;
+	background: #f0f0f1;
+}
+
+.tot-hs-missing {
+	margin: 0 0 6px;
+	padding: 18px 8px;
+	border: 1px dashed #c3c4c7;
+	color: #646970;
+	text-align: center;
+}
+
+.tot-hs-field {
+	margin: 0 0 8px;
+}
+
+.tot-hs-field label {
+	display: block;
+	margin-bottom: 2px;
+	font-weight: 600;
+}

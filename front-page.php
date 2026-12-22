@@ -6,16 +6,17 @@
  * Used for the site front page whatever the Reading settings are, so the
  * homepage never renders the posts loop as its main content.
  *
- * All images are editable in Appearance > Customize > Homepage Images
- * (see inc/home-images.php).
+ * The hero slides are editable in Appearance > Customize > Hero Slides
+ * (inc/hero-slides.php); all other images in Appearance > Customize >
+ * Homepage Images (inc/home-images.php).
  *
  * @package timesoftheatre
  */
 
 get_header();
 
-// Hero slides: images only, no text over them.
-$timesoftheatre_slides = array( 'hero-1', 'hero-2', 'hero-3' );
+// Hero slides: images only, no text over them. Managed in Customize > Hero Slides.
+$timesoftheatre_slides = timesoftheatre_hero_slides();
 
 $timesoftheatre_actions = array(
 	array(
@@ -139,42 +140,34 @@ $timesoftheatre_band_text = get_theme_mod( 'tot_band_text', timesoftheatre_band_
 
 <main id="primary" class="site-main front-page">
 
+	<?php if ( $timesoftheatre_slides ) : ?>
 	<section class="hero-carousel" aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Featured', 'timesoftheatre' ); ?>">
 		<?php /* The page's main heading: read by screen readers and search engines, not shown. */ ?>
 		<h1 class="screen-reader-text"><?php bloginfo( 'name' ); ?></h1>
 
 		<?php foreach ( $timesoftheatre_slides as $timesoftheatre_index => $timesoftheatre_slide ) : ?>
-			<?php $timesoftheatre_link = timesoftheatre_hero_link( $timesoftheatre_slide ); ?>
 			<div class="carousel-slide<?php echo 0 === $timesoftheatre_index ? ' active' : ''; ?>" role="group" aria-roledescription="slide">
-				<?php if ( $timesoftheatre_link['url'] ) : ?>
-					<a class="slide-link" href="<?php echo esc_url( $timesoftheatre_link['url'] ); ?>"<?php echo $timesoftheatre_link['label'] ? ' aria-label="' . esc_attr( $timesoftheatre_link['label'] ) . '"' : ''; ?>>
+				<?php if ( $timesoftheatre_slide['url'] ) : ?>
+					<a class="slide-link" href="<?php echo esc_url( $timesoftheatre_slide['url'] ); ?>"<?php echo $timesoftheatre_slide['label'] ? ' aria-label="' . esc_attr( $timesoftheatre_slide['label'] ) . '"' : ''; ?>>
 				<?php endif; ?>
-				<?php
-				echo timesoftheatre_home_image( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in helper.
-					$timesoftheatre_slide,
-					array(
-						'class'         => 'slide-image',
-						// Hidden slides never trigger lazy loading, so load them normally at low priority.
-						'loading'       => 'eager',
-						'decoding'      => '',
-						'fetchpriority' => 0 === $timesoftheatre_index ? 'high' : 'low',
-						// Full screen width: the browser picks the matching copy.
-						'sizes'         => '100vw',
-					)
-				);
-				?>
-				<?php if ( $timesoftheatre_link['url'] ) : ?>
+				<?php echo timesoftheatre_hero_slide_image( $timesoftheatre_slide, $timesoftheatre_index ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in helper. ?>
+				<?php if ( $timesoftheatre_slide['url'] ) : ?>
 					</a>
 				<?php endif; ?>
 			</div>
 		<?php endforeach; ?>
 
-		<div class="carousel-controls">
-			<?php foreach ( $timesoftheatre_slides as $timesoftheatre_index => $timesoftheatre_slide ) : ?>
-				<button type="button" class="carousel-dot<?php echo 0 === $timesoftheatre_index ? ' active' : ''; ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: slide number. */ __( 'Show slide %d', 'timesoftheatre' ), $timesoftheatre_index + 1 ) ); ?>"></button>
-			<?php endforeach; ?>
-		</div>
+		<?php if ( count( $timesoftheatre_slides ) > 1 ) : ?>
+			<div class="carousel-controls">
+				<?php foreach ( $timesoftheatre_slides as $timesoftheatre_index => $timesoftheatre_slide ) : ?>
+					<button type="button" class="carousel-dot<?php echo 0 === $timesoftheatre_index ? ' active' : ''; ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: slide number. */ __( 'Show slide %d', 'timesoftheatre' ), $timesoftheatre_index + 1 ) ); ?>"></button>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
 	</section>
+	<?php else : ?>
+	<h1 class="screen-reader-text"><?php bloginfo( 'name' ); ?></h1>
+	<?php endif; ?>
 
 	<div class="tot-wrap">
 		<section class="quick-actions" aria-label="<?php esc_attr_e( 'Quick links', 'timesoftheatre' ); ?>">
