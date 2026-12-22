@@ -14,29 +14,8 @@
 
 get_header();
 
-$timesoftheatre_slides = array(
-	array(
-		'image'    => 'hero-1',
-		'title'    => __( 'Times of Theatre', 'timesoftheatre' ),
-		'subtitle' => __( 'A Kolkata-based cultural platform dedicated to drama, audio theatre and performance arts.', 'timesoftheatre' ),
-		'label'    => __( 'About TOT', 'timesoftheatre' ),
-		'url'      => timesoftheatre_page_url( 'about-tot' ),
-	),
-	array(
-		'image'    => 'hero-2',
-		'title'    => __( 'TOT Radio & Audio Theatre', 'timesoftheatre' ),
-		'subtitle' => __( 'Audio dramas, radio plays, audio biographies and video podcasts on digital platforms like YouTube.', 'timesoftheatre' ),
-		'label'    => __( 'TOT on YouTube', 'timesoftheatre' ),
-		'url'      => timesoftheatre_page_url( 'tot-on-youtube' ),
-	),
-	array(
-		'image'    => 'hero-3',
-		'title'    => __( 'TOT School of Drama', 'timesoftheatre' ),
-		'subtitle' => __( 'Short-term and certificate courses, with masterclasses on voice acting, microphone techniques and stage performance.', 'timesoftheatre' ),
-		'label'    => __( 'Academics & Admissions', 'timesoftheatre' ),
-		'url'      => timesoftheatre_page_url( 'tot-school-of-drama/academics-admissions' ),
-	),
-);
+// Hero slides: images only, no text over them.
+$timesoftheatre_slides = array( 'hero-1', 'hero-2', 'hero-3' );
 
 $timesoftheatre_actions = array(
 	array(
@@ -161,31 +140,32 @@ $timesoftheatre_band_text = get_theme_mod( 'tot_band_text', timesoftheatre_band_
 <main id="primary" class="site-main front-page">
 
 	<section class="hero-carousel" aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Featured', 'timesoftheatre' ); ?>">
+		<?php /* The page's main heading: read by screen readers and search engines, not shown. */ ?>
+		<h1 class="screen-reader-text"><?php bloginfo( 'name' ); ?></h1>
+
 		<?php foreach ( $timesoftheatre_slides as $timesoftheatre_index => $timesoftheatre_slide ) : ?>
+			<?php $timesoftheatre_link = timesoftheatre_hero_link( $timesoftheatre_slide ); ?>
 			<div class="carousel-slide<?php echo 0 === $timesoftheatre_index ? ' active' : ''; ?>" role="group" aria-roledescription="slide">
+				<?php if ( $timesoftheatre_link['url'] ) : ?>
+					<a class="slide-link" href="<?php echo esc_url( $timesoftheatre_link['url'] ); ?>"<?php echo $timesoftheatre_link['label'] ? ' aria-label="' . esc_attr( $timesoftheatre_link['label'] ) . '"' : ''; ?>>
+				<?php endif; ?>
 				<?php
 				echo timesoftheatre_home_image( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in helper.
-					$timesoftheatre_slide['image'],
+					$timesoftheatre_slide,
 					array(
 						'class'         => 'slide-image',
 						// Hidden slides never trigger lazy loading, so load them normally at low priority.
 						'loading'       => 'eager',
 						'decoding'      => '',
 						'fetchpriority' => 0 === $timesoftheatre_index ? 'high' : 'low',
+						// Full screen width: the browser picks the matching copy.
+						'sizes'         => '100vw',
 					)
 				);
 				?>
-				<div class="hero-content">
-					<?php if ( 0 === $timesoftheatre_index ) : ?>
-						<h1 class="hero-title"><?php echo esc_html( $timesoftheatre_slide['title'] ); ?></h1>
-					<?php else : ?>
-						<h2 class="hero-title"><?php echo esc_html( $timesoftheatre_slide['title'] ); ?></h2>
-					<?php endif; ?>
-					<p class="hero-subtitle"><?php echo esc_html( $timesoftheatre_slide['subtitle'] ); ?></p>
-					<?php if ( $timesoftheatre_slide['url'] ) : ?>
-						<a class="btn-primary" href="<?php echo esc_url( $timesoftheatre_slide['url'] ); ?>"><?php echo esc_html( $timesoftheatre_slide['label'] ); ?></a>
-					<?php endif; ?>
-				</div>
+				<?php if ( $timesoftheatre_link['url'] ) : ?>
+					</a>
+				<?php endif; ?>
 			</div>
 		<?php endforeach; ?>
 

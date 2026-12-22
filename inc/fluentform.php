@@ -35,7 +35,8 @@ function timesoftheatre_ff_field_icon( $data ) {
 }
 
 /**
- * Wraps a field's input or textarea with its icon block.
+ * Wraps a field's input, textarea or select with its icon block. A name
+ * field holds several inputs (first, middle, last name): each gets the icon.
  *
  * @param string $html Field markup.
  * @param array  $data Fluent Forms field data.
@@ -48,17 +49,18 @@ function timesoftheatre_ff_add_field_icon( $html, $data ) {
 		return $html;
 	}
 
-	$open = '<div class="tot-ff-control"><span class="tot-ff-control__icon" aria-hidden="true"><i class="' . esc_attr( $icon ) . '"></i></span>';
+	$open  = '<div class="tot-ff-control"><span class="tot-ff-control__icon" aria-hidden="true"><i class="' . esc_attr( $icon ) . '"></i></span>';
+	$limit = ( isset( $data['element'] ) && 'input_name' === $data['element'] ) ? -1 : 1;
 
 	return preg_replace(
-		'#(<textarea\b.*?</textarea>|<input\b[^>]*\bff-el-form-control\b[^>]*>)#s',
+		'#(<textarea\b.*?</textarea>|<select\b.*?</select>|<input\b[^>]*\bff-el-form-control\b[^>]*>)#s',
 		$open . '$1</div>',
 		$html,
-		1
+		$limit
 	);
 }
 
-foreach ( array( 'input_text', 'input_email', 'input_date', 'textarea' ) as $timesoftheatre_ff_element ) {
+foreach ( array( 'input_text', 'input_email', 'input_date', 'textarea', 'input_name', 'select' ) as $timesoftheatre_ff_element ) {
 	add_filter( 'fluentform/rendering_field_html_' . $timesoftheatre_ff_element, 'timesoftheatre_ff_add_field_icon', 10, 2 );
 }
 unset( $timesoftheatre_ff_element );

@@ -6,6 +6,7 @@
  * 2. Inner pages: section menu with scroll highlighting and the mobile drawer.
  * 3. Hero carousel.
  * 4. YouTube groups: "Show more" buttons that reveal hidden videos in place.
+ * 5. Admissions form: course pre-selected (and locked) from a hero slide link.
  */
 ( function () {
 	'use strict';
@@ -268,30 +269,62 @@
 
 	if ( slides.length > 1 && slides.length === dots.length ) {
 		var current = 0;
+		var timer = 0;
+		// Each slide stays this long before the next one comes in.
+		var SLIDE_DELAY = 9000;
+		// Keep in step with the .carousel-slide transition in totmain.css.
+		var SLIDE_SPEED = 800;
 
+		// Put a slide back on the right, out of view, without animating it there.
+		var park = function ( slide ) {
+			window.clearTimeout( slide.parkTimer );
+			slide.style.transition = 'none';
+			slide.classList.remove( 'is-leaving' );
+			void slide.offsetWidth; // Apply the jump before transitions come back.
+			slide.style.transition = '';
+		};
+
+		// The new slide comes in from the right, pushing the current one out to the left.
 		var showSlide = function ( index ) {
-			slides.forEach( function ( slide ) {
-				slide.classList.remove( 'active' );
-			} );
-			dots.forEach( function ( dot ) {
-				dot.classList.remove( 'active' );
-			} );
-			slides[ index ].classList.add( 'active' );
+			if ( index === current ) {
+				return;
+			}
+
+			var leaving = slides[ current ];
+			var next = slides[ index ];
+
+			park( next );
+			leaving.classList.remove( 'active' );
+			leaving.classList.add( 'is-leaving' );
+			next.classList.add( 'active' );
+			leaving.parkTimer = window.setTimeout( function () {
+				park( leaving );
+			}, SLIDE_SPEED );
+
+			dots[ current ].classList.remove( 'active' );
 			dots[ index ].classList.add( 'active' );
 			current = index;
+		};
+
+		var startTimer = function () {
+			if ( reduceMotion ) {
+				return;
+			}
+			window.clearInterval( timer );
+			timer = window.setInterval( function () {
+				showSlide( ( current + 1 ) % slides.length );
+			}, SLIDE_DELAY );
 		};
 
 		dots.forEach( function ( dot, index ) {
 			dot.addEventListener( 'click', function () {
 				showSlide( index );
+				// A slide picked by hand gets its full time too.
+				startTimer();
 			} );
 		} );
 
-		if ( ! reduceMotion ) {
-			window.setInterval( function () {
-				showSlide( ( current + 1 ) % slides.length );
-			}, 5000 );
-		}
+		startTimer();
 	}
 
 	/* ----------------------------------------------------------------------
@@ -314,4 +347,68 @@
 			button.closest( '.tot-cta' ).remove();
 		} );
 	} );
+	/* ----------------------------------------------------------------------
+	 * 5. Course chosen on a homepage slide
+	 *
+	 * Hero slides link to the admissions page with ?course=<option value>.
+	 * A form dropdown with that option gets it selected and locked, and the
+	 * page glides down to the form. The dropdown is locked with
+	 * aria-disabled rather than "disabled", because browsers leave disabled
+	 * fields out of what the form sends. Without ?course= (or with a value no
+	 * dropdown offers) nothing changes.
+	 * -------------------------------------------------------------------- */
+	var course = new URLSearchParams( window.location.search ).get( 'course' );
+	var courseSelects = [];
+
+	if ( course ) {
+		document.querySelectorAll( '.fluentform select' ).forEach( function ( select ) {
+			var offered = Array.prototype.some.call( select.options, function ( option ) {
+				return option.value === course;
+			} );
+
+			if ( ! offered ) {
+				return;
+			}
+
+			select.value = course;
+			// Let Fluent Forms (conditional logic, validation) know.
+			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			select.setAttribute( 'aria-disabled', 'true' );
+
+			// No changing it by mouse, touch or keyboard; Tab still moves on.
+			select.addEventListener( 'mousedown', function ( event ) {
+				event.preventDefault();
+			} );
+			select.addEventListener( 'keydown', function ( event ) {
+				if ( event.key !== 'Tab' ) {
+					event.preventDefault();
+				}
+			} );
+			select.addEventListener( 'change', function () {
+				if ( select.value !== course ) {
+					select.value = course;
+				}
+			} );
+
+			// A form reset (e.g. after sending) puts the course back.
+			if ( select.form ) {
+				select.form.addEventListener( 'reset', function () {
+					window.setTimeout( function () {
+						select.value = course;
+					}, 0 );
+				} );
+			}
+
+			courseSelects.push( select );
+		} );
+	}
+
+	if ( courseSelects.length ) {
+		var formSection = courseSelects[ 0 ].closest( '.content-section[id]' ) || courseSelects[ 0 ].form || courseSelects[ 0 ];
+
+		// Once images have loaded, so the page no longer shifts.
+		window.addEventListener( 'load', function () {
+			formSection.scrollIntoView( { behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' } );
+		} );
+	}
 }() );
